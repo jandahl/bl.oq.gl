@@ -13,6 +13,7 @@ on:
     branches: [master]
 
 permissions:
+  actions: write # upload-artifact on failure
   contents: read
 
 jobs:
@@ -23,10 +24,14 @@ jobs:
     # Fork PR code never runs on the persistent homelab runners.
     if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
     runs-on: [self-hosted, homelab]
-    container: mcr.microsoft.com/playwright:v1.62.1-noble
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
       - run: npm ci
+      - run: npx playwright install --with-deps chromium
       - run: npm run lint
       - run: npm run typecheck
       - run: npm run test:unit
