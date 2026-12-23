@@ -1,6 +1,6 @@
 contract_version: 1
 api: oq-api
-api_version: 0.4.203
+api_version: 0.5.74
 consumer: jandahl/bl.oq.gl
 consumes:
   - sentence-analysis
