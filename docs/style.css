@@ -324,6 +324,24 @@ main {
 }
 #breakdown-details[hidden] { display: none; }
 
+#giellalt-details {
+	margin-top: 0.5rem;
+	border: 1px solid var(--border);
+	border-radius: 6px;
+	background: var(--panel-bg);
+}
+#giellalt-details[hidden] { display: none; }
+.giellalt-list {
+	margin: 0.4rem 0 0;
+	padding: 0 0.75rem 0.6rem 1.5rem;
+	font-size: 0.85rem;
+	line-height: 1.5;
+}
+.giellalt-list code {
+	font-size: 0.8rem;
+	word-break: break-word;
+}
+
 body:has(#results-details[open]) { --results-footer-height: min(14rem, 30vh); }
 
 .results-footer {
