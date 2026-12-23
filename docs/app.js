@@ -1,4 +1,5 @@
 import { buildWord, buildFromFormula, UNSPACED_FORMULA_WORD_REGEX, presentSequence, analyzeWordAsync, tokenizeSentence, analyzeSentence, assembleClause, glossSummaryItems, headlineGloss, resolveMoodLabel, resolvePersonLabel, setActiveLocale, DICT_SOURCES, searchEntries, stemWordClass } from "./oq-api.js";
+import { analyseWithGiellaLT, formatGiellaLTCorroboration } from "./giellalt.js";
 import { mountVisualizations } from "./visualizations.js";
 import { loadCatalog } from "./catalog.js";
 import {
@@ -1138,6 +1139,40 @@ function planStatusMeta(plan) {
 	return count > 1 ? `${t("nSentences", { count })} · ${modeLabel}` : modeLabel;
 }
 
+async function updateGiellaLTCorroboration(surface, run) {
+	const details = document.getElementById("giellalt-details");
+	const meta = document.getElementById("giellalt-summary-meta");
+	const container = document.getElementById("giellalt-results");
+	if (!details || !meta || !container) return;
+	details.hidden = true;
+	meta.textContent = "";
+	container.textContent = "";
+
+	const data = await analyseWithGiellaLT(surface, { signal: session.deconstructAbort?.signal });
+	if (run !== session.deconstructRun) return;
+	const formatted = formatGiellaLTCorroboration(data);
+	if (!formatted) return;
+
+	meta.textContent = `${formatted.readingCount} reading${formatted.readingCount === 1 ? "" : "s"}`;
+	const list = document.createElement("ul");
+	list.className = "giellalt-list";
+	for (const entry of formatted.entries) {
+		const li = document.createElement("li");
+		const wordEl = document.createElement("strong");
+		wordEl.textContent = entry.word;
+		li.appendChild(wordEl);
+		if (entry.analyses.length > 0) {
+			li.appendChild(document.createTextNode(": "));
+			const code = document.createElement("code");
+			code.textContent = entry.analyses.join(" | ");
+			li.appendChild(code);
+		}
+		list.appendChild(li);
+	}
+	container.appendChild(list);
+	details.hidden = false;
+}
+
 async function runSentenceDeconstruct(surface, { skipCanvas = false, run }) {
 	const tokens = tokenizeSentence(surface);
 	breakdownDiv.innerHTML = "";
@@ -1231,6 +1266,7 @@ async function runDeconstruct({ skipCanvas = false } = {}) {
 	session.deconstructAbort = new AbortController();
 	session.deconstructCanvasIds = session.workspace ? topLevelSentences(session.workspace) : [];
 	session.lastSentencePlan = null;
+	void updateGiellaLTCorroboration(surface, run);
 	if (isSentenceInput(surface)) {
 		try {
 			await runSentenceDeconstruct(surface, { skipCanvas, run });
